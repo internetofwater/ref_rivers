@@ -1,7 +1,7 @@
 reference mainstems v3.4 (DRAFT)
 ========================
 
-v3.4 adds 1,318 reference mainstems outside the conterminous United States: Alaska (1,085), Hawaii (109), Puerto Rico and the U.S. Virgin Islands (98), and Guam and the Northern Mariana Islands (26). Existing registry rows and mainstems are unchanged.
+v3.4 adds 1,318 reference mainstems outside the conterminous United States: Alaska (1,085), Hawaii (109), Puerto Rico and the U.S. Virgin Islands (98), and Guam and the Northern Mariana Islands (26). Existing registry rows are unchanged. It also gives the Great Lakes connecting channels their own mainstems, which supersedes four identifiers and adds seven, described below.
 
 Each new mainstem is the flowline set of one `usgs/mainstems` identifier from the NHD-based initial 3DHP network release (https://doi.org/10.5066/P94H0DAG), registered as provider 5. That release was built on the final NHD snapshot, not 3DHP production content, so each new mainstem is the same feature as its usgs mainstem. Head and outlet are NHD permanent identifiers; NHDPlusV2 and NHDPlusHR heads and outlets and outlet drainage area are blank.
 
@@ -17,6 +17,38 @@ Mainstems that share a flowline with the release's non-network minting are exclu
 - New crosswalk `nhd_permid_lookup.csv` (`uri`, `nhd_permid`, `id3dhp`) maps NHD permanent identifier and 3DHP identifier to mainstem uri for 851,502 mainstems. CONUS rows are republished from `nhd_3dhp_mainstem_lookup` in 3dhp_mainstem_ids v1.3 (https://code.usgs.gov/wma/nhgf/reference-fabric/3dhp/3dhp_mainstem_ids/-/releases/v1.3).
 - Transboundary rivers carry their Canadian NHD reaches (the Yukon River is about 2,515 km). `primary_name_gnis_id` comes from U.S. reaches where there are any.
 - Geometry is simplified to 50 m for display.
+
+Great Lakes connecting channels
+-------------------------------
+
+v3.3 carried three of the Great Lakes connecting channels on the mainstem of a tributary below a confluence: the Saint Clair and Detroit Rivers on the Black River (2055084), the Niagara below Tonawanda on Tonawanda Creek (2078322), and the Saint Lawrence below Ogdensburg on the Oswegatchie River (2094493). The Saint Marys River was the lower reach of the Waiska River (2043035) (#34).
+
+v3.4 puts each channel on its own mainstem from lake to lake and ends each tributary at its confluence. No mainstem crosses a lake: the flowlines across Lake Saint Clair belong to none. The four identifiers that ran from a tributary down a channel are superseded, seven are added, and the Niagara and Saint Lawrence identifiers, which stopped at the confluence, are extended.
+
+| Superseded | Was | `new_mainstemid` |
+| --- | --- | --- |
+| 2043035 | Waiska River and Saint Marys River to Lake Huron | 2667752, 2667749 |
+| 2055084 | Black River, Saint Clair River and Detroit River to Lake Erie | 2667753, 2667750, 2667751 |
+| 2078322 | Tonawanda Creek and Niagara River to Lake Ontario | 2667754, 2323096 |
+| 2094493 | Oswegatchie River and Saint Lawrence River | 2667755, 2095162 |
+
+| Mainstem | Identifier | Change |
+| --- | --- | --- |
+| Saint Marys River, Lake Superior to Lake Huron | 2667749 | new |
+| Saint Clair River, Lake Huron to Lake Saint Clair | 2667750 | new |
+| Detroit River, Lake Saint Clair to Lake Erie | 2667751 | new |
+| Waiska River, to the Saint Marys River | 2667752 | new |
+| Black River, to the Saint Clair River at Port Huron | 2667753 | new |
+| Tonawanda Creek, to the Niagara River | 2667754 | new |
+| Oswegatchie River, to the Saint Lawrence River at Ogdensburg | 2667755 | new |
+| Niagara River, Lake Erie to Lake Ontario | 2323096 | outlet extended from Tonawanda to Lake Ontario |
+| Saint Lawrence River, Lake Ontario to the network terminal | 2095162 | head moved to the Lake Ontario outlet, outlet extended past Ogdensburg |
+
+- Paths were set by hand from reference network (NHDPlusHR) and NHDPlusV2 flowlines and are recorded in `data/review/great_lakes_v3_4.csv` and `data/review/great_lakes_v3_4_nhdpv2.csv`; `data/review/changelog_v3_4.csv` describes each change. Identifiers and what each supersedes are in `data/review/great_lakes_v3_4_ids.csv`.
+- The superseded rows stay in the registry and the output as published in v3.3. The seven new identifiers are registered on their NHDPlusV2 heads (provider 3); the four new tributaries have the same head as the identifier they supersede. 2323096 and 2095162 keep their registry rows and NHDPlusV2 heads; their length, names, drainage area, geometry and outlets are rebuilt, and 2095162 has a new NHDPlusHR and NHD head.
+- 304 mainstems that named a superseded identifier as `downstream_mainstem_id` now name the replacement their outlet joins (266 a new tributary identifier, 38 a channel), and `encompassing_mainstem_basins` is rebuilt on the mainstems it affected. The Niagara, Saint Lawrence, Saint Marys and Detroit Rivers have no downstream mainstem; the lakes are not mainstems.
+- `nhdpv2_lookup.csv`, `nhdphr_lookup.csv`, `nhd_permid_lookup.csv` and `lpv3_lookup.csv` drop the superseded identifiers. The first three follow the new paths; the new mainstems have no v3 level path. Flowlines across Lake Saint Clair no longer resolve to a mainstem, nor do 3DHP flowlines that the source lookup carried on a superseded identifier off the new paths; in that lookup 2043035 ran from the Saint Marys through the Saint Clair, Detroit and Niagara. One NHDPlusHR flowline at the mouth of Little Waiska Creek (2043133) moves to the Saint Marys River.
+- Known limits: geometry is a straight line between flowline end nodes, as it was for these mainstems in v3.3, so a line measures shorter than `lengthkm` (Tonawanda Creek 141 km against 199.7 km); the Saint Marys, Saint Clair and Detroit have no GNIS ids; Tonawanda Creek reports the drainage area (675,502 km2) and outlet name (Cayuga Creek) of its last reach, which receives the Black Rock Canal; outlet HUC12s are blank on the seven new mainstems and not updated on 2323096 and 2095162.
 
 Names and geometry come from the NHD HU4 staged products, with HU4 1903 read from the GeoPackage edition because its FileGDB holds 68,180 of roughly 645,000 flowlines:
 

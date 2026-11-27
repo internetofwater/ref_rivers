@@ -232,10 +232,15 @@ fix_hr_outlets <- function(adds, new_net, to_fix) {
 #' @param lpv3_lookup_file Output CSV path (default \code{"out/lpv3_lookup.csv"}).
 #'
 #' @return Invisibly returns \code{lpv3_lookup_file}.
-write_lp_v3_lookup <- function(ms_out, lpv3_lookup_file = "out/lpv3_lookup.csv") {
+write_lp_v3_lookup <- function(ms_out, lpv3_lookup_file = "out/lpv3_lookup.csv",
+                               great_lakes_ids = "data/review/great_lakes_v3_4_ids.csv") {
+  # superseded after initialize_mainstems(), in update_great_lakes()
+  gl <- readr::read_csv(great_lakes_ids, col_types = "ici")
+  gl <- paste0("https://geoconnex.us/ref/mainstems/", gl$supersedes)
+
   # write lpv3_lookup 
   st_drop_geometry(ms_out) |>
-    filter(!superseded) |>
+    filter(!superseded, !uri %in% gl) |>
     select(uri, lp_mainstem_v3) |>
     distinct() |>
     readr::write_csv(lpv3_lookup_file)
