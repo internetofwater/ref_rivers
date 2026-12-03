@@ -228,6 +228,7 @@ get_nhd_3dhp_release <- function(name) {
   sha256sums <- c(
     nhd_3dhp_oconus_mainstems = "9e9ec311d643e5056748e2baf54a9ad6c9d22dd95e42efa31792054300517fcf",
     nhd_3dhp_oconus_flownetwork = "1b01d980cadce7a3aa64ea250f419e50ed4fe4d04ea84f1430ea0582d23dad6c",
+    nhd_3dhp_conus_flownetwork = "d3ad471f6e0de135eb57753001729878e4cee2cee46548cbd791dc74963988bc",
     nhd_3dhp_nonnetwork_mainstems = "4c92f244a43f7b5b9b5bc985f49a9df56ebdb7b3f9de820e700b227f2a46e183",
     nhd_final_registry = "88dafb4871e6986e106d3187c98376dd970a03257a7cc5eab949198d8405a02b")
 

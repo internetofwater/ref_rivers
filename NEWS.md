@@ -18,6 +18,26 @@ Mainstems that share a flowline with the release's non-network minting are exclu
 - Transboundary rivers carry their Canadian NHD reaches (the Yukon River is about 2,515 km). `primary_name_gnis_id` comes from U.S. reaches where there are any.
 - Geometry is simplified to 50 m for display.
 
+NHDPlusHR and NHD heads and outlets validation
+-----------------------------------
+
+v3.4 checks that each mainstem's head and outlet in NHDPlusHR, and in NHD, are on one path of that network with the crosswalk rows between them, and changes three things so that more mainstems pass. No registry row changes: every mainstem affected is registered on an NHDPlusV2 head, so its NHDPlusHR and NHD heads and outlets are published attributes, not registry keys.
+
+- **NHDPlusHR heads moved upstream.** On 26,929 mainstems `head_nhdplushr_id` sat below the top of the NHDPlusHR main path. The head moves up that path while the flowline above is on no mainstem and drains to the flowline below as its main downstream path, and `nhdphr_lookup.csv` gains 111,969 flowlines. No flowline changes mainstem. This changes which NHDPlusHR flowlines those 26,929 identifiers refer to. Mainstems registered on their NHDPlusHR head and the Great Lakes mainstems keep their head. The moved heads are recomputed in each build, not stored.
+- **NHDPlusHR outlets extended on 13 mainstems.** The v3.3 trace stops at `outlet_nhdplushr_id`; on these the NHDPlusHR channel continues to a confluence the outlet stopped short of. The outlet moves to the last flowline above the next mainstem, or to the end of the network for Picacho Wash (1887611), which meets none. The 13 are 70052, 456696, 1468181, 1885780, 1887611, 1997995, 2000294, 2055225, 2095618, 2217243, 2218991, 2510087 and 2530781; old and new outlets are in `data/review/extend_hr_outlets_v3_4.csv`. `nhdphr_lookup.csv` gains 132 flowlines. Goodman Wash (2530781) reaches its new outlet by a path that bypasses its old outlet, so two flowlines it held (40000200092660, 40000200081551) are on no mainstem. `outlet_nhd_permid`, `outlet_nhdpv2_COMID`, `lengthkm` and geometry are not changed.
+- **133 blank `outlet_nhd_permid` filled.** These were blank in the Mainstems v3 source although the mainstem has rows in `nhd_permid_lookup.csv`. Each is set to the one flowline of the mainstem in that lookup that does not flow to another of its own in the 3DHP conterminous flow network.
+- **New check.** The build now tests both crosswalks: head and outlet are the mainstem's own flowlines, its flowlines form one path, and head and outlet are the top and bottom of it. `data/review/lookup_exceptions_v3_4.csv` lists the 1,568 mainstem and check pairs that fail and are accepted for v3.4 (942 NHDPlusHR, 626 NHD); a failure not in the file stops the build. 620 of the NHD pairs are mainstems whose `outlet_nhd_permid` is on another mainstem in the lookup. In NHD, 849,213 of 851,505 mainstems are on one path; 1,534 with a flowline outside the conterminous flow network are not tested.
+- The 3DHP conterminous flow network (`nhd_3dhp_conus_flownetwork.csv`) is now a pinned input.
+- `nhdphr_lookup.csv` has 7,332,898 rows. `nhdpv2_lookup.csv`, `nhd_permid_lookup.csv` and `lpv3_lookup.csv` are not changed by this work.
+
+Heads and outlets in different systems are not required to name the same place, and `downstream_mainstem_id` follows the representation a mainstem is registered on. On 107 mainstems the NHDPlusHR outlet now flows into a run added to a different mainstem than the one `downstream_mainstem_id` names.
+
+Known limits:
+
+- On 11 mainstems the NHDPlusHR path below the outlet joins a different mainstem than the NHDPlusV2 outlet does. They are left as published, and the NHDPlusHR flowlines below their outlets are on no mainstem.
+- 3,313 NHDPlusHR heads with an unassigned flowline above them did not move, because the flowline above does not drain to the head as its main path or the mainstem is not traced on a main path; 308 of them are in the exception file.
+- Effect on the reference network: reference network 1.1.1 was built from the v3.2 NHDPlusHR lookup. The v3.3 lookup dropped the mainstem from 9,967 of its NHDPlusHR flowlines (5,235 km). With the v3.4 lookup 8,574 of them (4,232 km) are back on the same mainstem and 1,392 (1,001 km, 181 mainstems) have none. Of those, 532 were on 11 mainstems that were already superseded without a replacement in v3.2 and that the v3.2 lookup still carried.
+
 Great Lakes connecting channels
 -------------------------------
 
