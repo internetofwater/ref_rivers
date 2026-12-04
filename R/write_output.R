@@ -41,9 +41,12 @@
 #'   `uri`, `nhd_permid`, `id3dhp` for the OCONUS mainstems
 #' @param conus_lookup path to `nhd_3dhp_mainstem_lookup.csv` from
 #'   3dhp_mainstem_ids v1.3 (`id3dhp`, `nhd_permid`, `ref_mainstem_uri`), CONUS
+#' @param gl_members,gl_members_v2,gl_ids paths to the Great Lakes NHDPlusHR
+#'   and NHDPlusV2 membership files and id table (see [update_great_lakes()])
 #'
 write_lookups <- function(mainstems, raw_mainstems, enhd_v3, hr_net,
-                          oconus_lookup, conus_lookup) {
+                          oconus_lookup, conus_lookup,
+                          gl_members, gl_members_v2, gl_ids) {
   enhd <- arrow::read_parquet(enhd_v3)
 
   # streamlevel + levelpath for precedence ordering of the HR crosswalk.
@@ -67,6 +70,7 @@ write_lookups <- function(mainstems, raw_mainstems, enhd_v3, hr_net,
   conus <- data.table::fread(conus_lookup, colClasses = "character", na.strings = "")
   conus <- data.frame(uri = conus$ref_mainstem_uri, nhd_permid = conus$nhd_permid,
                       id3dhp = conus$id3dhp)
+  conus <- great_lakes_permid_lookup(conus, hr_net, gl_members, gl_ids)
   permid_out <- rbind(conus, oconus_lookup[, c("uri", "nhd_permid", "id3dhp")])
   stopifnot(!anyNA(permid_out), !any(duplicated(permid_out$nhd_permid)),
             !any(duplicated(permid_out$id3dhp)))
@@ -74,13 +78,21 @@ write_lookups <- function(mainstems, raw_mainstems, enhd_v3, hr_net,
   # every mainstem with an NHD head is present with its head in its own rows.
   # CONUS outlet_nhd_permid is not checked: about 600 sit on a neighbouring
   # mainstem's flowline.
-  has_head <- mainstems$head_nhd_permid != ""
-  stopifnot(all(paste(mainstems$uri, mainstems$head_nhd_permid)[has_head] %in%
-                  paste(permid_out$uri, permid_out$nhd_permid)))
+  # Great Lakes channels that head on a flowline the 3DHP lookup does not
+  # hold are exempt.
+  gl_v2 <- great_lakes_v2_lookup(gl_members_v2, gl_ids)
+  has_head <- mainstems$head_nhd_permid != "" &
+    !(mainstems$uri %in% gl_v2$uri &
+        !norm_pid(mainstems$head_nhd_permid) %in% norm_pid(permid_out$nhd_permid))
+  stopifnot(all(paste(mainstems$uri, norm_pid(mainstems$head_nhd_permid))[has_head] %in%
+                  paste(permid_out$uri, norm_pid(permid_out$nhd_permid))))
 
   mainstems <- mainstems[!nhd_only, ]
 
-  v2_out <- get_v2_lookup(mainstems, enhd)
+  # the Great Lakes mainstems share NHDPlusV2 level paths; their rows come
+  # from the reviewed membership, not the level path join
+  v2_out <- rbind(get_v2_lookup(mainstems[!mainstems$uri %in% gl_v2$uri, ], enhd), gl_v2)
+  stopifnot(!any(duplicated(v2_out$comid)))
 
   #### HR
   hr_in <- sf::st_drop_geometry(mainstems) |>
@@ -91,6 +103,12 @@ write_lookups <- function(mainstems, raw_mainstems, enhd_v3, hr_net,
   # levelpath is always present. a small number of mainstems may lack
   # streamlevel; these sort last (arrange puts NA level last) with levelpath
   # breaking ties, per the levelpath fallback.
+  # Great Lakes channels minted outside the level path machinery are the
+  # largest rivers on their paths: first in precedence
+  minted <- !hr_in$uri %in% ord$uri
+  stopifnot(all(hr_in$uri[minted] %in% gl_v2$uri))
+  hr_in$level[minted] <- 1L
+  hr_in$lp_mainstem_v3[minted] <- 0
   stopifnot(!any(is.na(hr_in$lp_mainstem_v3)))
   stopifnot(mean(is.na(hr_in$level)) < 0.01)
 

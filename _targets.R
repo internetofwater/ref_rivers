@@ -43,7 +43,8 @@ list(
      hr_net,
      reconciled_mainstems
   )),
-  tar_target(lp_v3_lookup, write_lp_v3_lookup(raw_mainstems, "out/lpv3_lookup.csv"), format = "file"),
+  tar_target(lp_v3_lookup, write_lp_v3_lookup(raw_mainstems, "out/lpv3_lookup.csv",
+                                              great_lakes_ids_file), format = "file"),
   tar_target(oconus_ids_file, "registry/oconus_ids.csv", format = "file"),
   tar_target(oconus_membership, get_nhd_3dhp_release("nhd_3dhp_oconus_mainstems"), format = "file"),
   tar_target(oconus_network, get_nhd_3dhp_release("nhd_3dhp_oconus_flownetwork"), format = "file"),
@@ -59,13 +60,22 @@ list(
   tar_target(conus_permid_lookup, get_nhd_3dhp_mainstem_lookup(), format = "file"),
   tar_target(oconus_lookup, build_nhd_permid_lookup(oconus_membership, nhd_final_registry, oconus_ids_file)),
   tar_target(oconus_mainstems, make_oconus_mainstems(oconus_batch, oconus_ids_file)),
-  tar_target(mainstems, rbind(make_mainstems(raw_mainstems), oconus_mainstems)),
+  tar_target(great_lakes_ids_file, "data/review/great_lakes_v3_4_ids.csv", format = "file"),
+  tar_target(great_lakes_members_file, "data/review/great_lakes_v3_4.csv", format = "file"),
+  tar_target(great_lakes_members_v2_file, "data/review/great_lakes_v3_4_nhdpv2.csv", format = "file"),
+  tar_target(mainstems, rbind(
+    update_great_lakes(make_mainstems(raw_mainstems), ref_net_v1, hr_net,
+                       great_lakes_members_file, great_lakes_members_v2_file,
+                       great_lakes_ids_file),
+    oconus_mainstems)),
   tar_target(mainstem_gpkg, {
     sf::write_sf(mainstems, "out/mainstems.gpkg", "mainstems")
     "out/mainstems.gpkg"
   }, format = "file"),
   tar_target(lookup, write_lookups(mainstems, raw_mainstems, enhd_v3, hr_net,
-                                   oconus_lookup, conus_permid_lookup), format = "file"),
+                                   oconus_lookup, conus_permid_lookup,
+                                   great_lakes_members_file, great_lakes_members_v2_file,
+                                   great_lakes_ids_file), format = "file"),
   tar_target(validate, validate_mainstems(mainstems)),
   tar_target(non_ref_mainstems, make_nonref(
     mainstems = mainstems, 

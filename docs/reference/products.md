@@ -53,4 +53,4 @@ All three crosswalks cover active mainstems only and assign each flowline to exa
 
 ## Review outputs
 
-`data/review/` carries files for people checking a release rather than consuming it: `deprecated_v3.geojson` and `deprecated_lookup.csv` for superseded mainstems and their replacements, `changelog_v3.csv` for mainstems whose headwater or outlet moved more than 10 km, and `missing_reference_mainstems.csv`.
+`data/review/` carries files for people checking a release rather than consuming it: `deprecated_v3.geojson` and `deprecated_lookup.csv` for superseded mainstems and their replacements, `changelog_v3.csv` for mainstems whose headwater or outlet moved more than 10 km, and `missing_reference_mainstems.csv`. For v3.4, `great_lakes_v3_4.csv` and `great_lakes_v3_4_nhdpv2.csv` list the reference network and NHDPlusV2 flowlines of the nine Great Lakes connecting-channel mainstems, and `changelog_v3_4.csv` describes the change to each.

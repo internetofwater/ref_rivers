@@ -31,6 +31,7 @@ provider row and is a major version change (see `docs/develop/workflow.md`).
 | `R/v2_v3_compare.R` | `reconcile_mainstems()`: carry v2 ids forward onto v3 candidates | yes |
 | `R/make_mainstems.R` | `initialize_mainstems()`, `make_mainstems()`, `validate_mainstems()`, `make_nonref()` and helpers | yes |
 | `R/write_output.R` | `write_lookups()`: v2 levelpath join and HR network trace | yes |
+| `R/great_lakes.R` | `update_great_lakes()`: the nine Great Lakes connecting-channel mainstems (v3.4), from `data/review/great_lakes_v3_4*.csv` | yes |
 | `R/registry.R` | `build_registry()`, `write_registry()` | yes |
 | `registry/` | The registry and provider tables | yes |
 | `data/review/` | Hand-curated review inputs read by the pipeline (deprecations, outlet fixes, changelog) | yes |

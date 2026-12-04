@@ -38,7 +38,7 @@ Versions take the form major.minor.patch.
 | v3.1 | 2026 | Mainstem-to-NHDPlusHR lookup added; 15 mainstems superseded in post-release validation. |
 | v3.2 | 2026 | HR lookup corrections, cross-region and cross-domain outlet fixes, added validation checks. |
 | v3.3 | Jul 2026 | NHDPlusHR lookup extended from the transboundary HU04s to every mainstem with an NHDPlusHR representation; no other artifact changed. |
-| v3.4 | 2026 | First mainstems outside the conterminous United States: 1,318 in Alaska, Hawaii, Puerto Rico and the U.S. Virgin Islands, Guam and the Northern Mariana Islands, defined by NHD permanent identifiers (provider 5). |
+| v3.4 | 2026 | First mainstems outside the conterminous United States: 1,318 in Alaska, Hawaii, Puerto Rico and the U.S. Virgin Islands, Guam and the Northern Mariana Islands, defined by NHD permanent identifiers (provider 5). Great Lakes connecting channels given their own mainstems: 4 tributary mainstems that ran on down a channel superseded, 7 added, 2 extended. |
 
 Full detail is in [NEWS.md](https://github.com/internetofwater/ref_rivers/blob/main/NEWS.md).
 

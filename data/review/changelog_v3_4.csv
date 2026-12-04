@@ -1,0 +1,14 @@
+reference_mainstem,change
+https://geoconnex.us/ref/mainstems/2043035,superseded: ran from the Waiska River down the Saint Marys River to Lake Huron; replaced by 2667752 and 2667749
+https://geoconnex.us/ref/mainstems/2055084,superseded: ran from the Black River down the Saint Clair and Detroit Rivers to Lake Erie; replaced by 2667753 2667750 and 2667751
+https://geoconnex.us/ref/mainstems/2078322,superseded: ran from Tonawanda Creek down the Niagara River to Lake Ontario; replaced by 2667754 and 2323096
+https://geoconnex.us/ref/mainstems/2094493,superseded: ran from the Oswegatchie River down the Saint Lawrence River; replaced by 2667755 and 2095162
+https://geoconnex.us/ref/mainstems/2667749,new: Saint Marys River from Lake Superior to Lake Huron
+https://geoconnex.us/ref/mainstems/2667752,new: Waiska River to the Saint Marys River
+https://geoconnex.us/ref/mainstems/2667750,new: Saint Clair River from Lake Huron to Lake Saint Clair
+https://geoconnex.us/ref/mainstems/2667751,new: Detroit River from Lake Saint Clair to Lake Erie
+https://geoconnex.us/ref/mainstems/2667753,new: Black River to the Saint Clair River at Port Huron
+https://geoconnex.us/ref/mainstems/2667754,new: Tonawanda Creek to the Niagara River
+https://geoconnex.us/ref/mainstems/2667755,new: Oswegatchie River to the Saint Lawrence River at Ogdensburg
+https://geoconnex.us/ref/mainstems/2323096,extend outlet: Niagara River continues from Tonawanda to Lake Ontario
+https://geoconnex.us/ref/mainstems/2095162,move head and extend outlet: Saint Lawrence River starts at the Lake Ontario outlet and continues past Ogdensburg to the network terminal
