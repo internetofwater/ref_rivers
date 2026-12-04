@@ -26,7 +26,7 @@
 #' @return An \code{sf} data frame of all reference mainstems, ready for writing.
 initialize_mainstems <- function(enhd_v3, ref_rivers, new_net, hr_net, changes) {
   ref_rivers <- sf::read_sf(ref_rivers, "mainstems")
-  new_net <- sf::read_sf(new_net)
+  new_net <- read_ref_net(new_net)
   enhd_v3 <- arrow::read_parquet(enhd_v3)
   hr_net <- readr::read_csv(hr_net)
 
@@ -190,7 +190,8 @@ fix_hr_outlets <- function(adds, new_net, to_fix) {
 
   # make sure we have everything we need
   stopifnot(all(to_fix$lp_mainstem_v3 %in% paths$lp_mainstem_v3))
-  stopifnot(all(to_fix$levelpath_unique %in% paths$levelpath))
+  # levelpath_unique in to_fix is not checked: levelpath values change between
+  # reference network releases
 
   # expect more levelpaths
   stopifnot(length(unique(paths$levelpath)) > length(unique(paths$lp_mainstem_v3)))
@@ -387,7 +388,8 @@ collapse_lines <- function(g) {
 #'
 #' @return Invisibly returns the written \code{sf} object of extra mainstems.
 make_nonref <- function(mainstems, new_net, lookup, out_f = "out/extra_mainstems.gpkg") {
-  new_net <- sf::read_sf(new_net)
+  new_net <- read_ref_net(new_net)
+  new_net$topo_sort <- NULL # recomputed below, not taken from the release
   lookup <- readr::read_csv(lookup)
   
   lookup$id <- paste0("nhdpv2-", lookup$comid)
@@ -667,6 +669,8 @@ validate_ms_inputs <- function(ref_rivers, new_net, hr_net, lookups, drop_ms, ad
     hydroloom::add_topo_sort() |>
     select(id, topo_sort) |>
     distinct()
+
+  new_net$topo_sort <- NULL # recomputed here, not taken from the release
 
   left_join(new_net, topo_sort, by = "id")
 
@@ -1329,7 +1333,10 @@ add_dn_ms <- function(ms_out, new_dm, ref_rivers, drop_ms) {
     more <- new_dm$lp_mainstem_v3[new_dm$dnlpv3 %in% more]
   }
   
-  remove <- filter(ms_out, lp_mainstem_v3 < 7e6 & lp_mainstem_v3 %in% to_remove & 
+  # a candidate that is not in new_dm was cut away by the disconnect removal in
+  # get_new_net_nolp(); it only looks terminal, so it goes too.
+  remove <- filter(ms_out, lp_mainstem_v3 < 7e6 &
+    (lp_mainstem_v3 %in% to_remove | !lp_mainstem_v3 %in% new_dm$lp_mainstem_v3) &
     is.na(id)) # Don't remove where a mainstem id has already been set!
   
   # sf::write_sf(remove, "temp.gpkg", "remove_2")

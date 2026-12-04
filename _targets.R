@@ -64,7 +64,8 @@ list(
   tar_target(great_lakes_ids_file, "data/review/great_lakes_v3_4_ids.csv", format = "file"),
   tar_target(great_lakes_members_file, "data/review/great_lakes_v3_4.csv", format = "file"),
   tar_target(great_lakes_members_v2_file, "data/review/great_lakes_v3_4_nhdpv2.csv", format = "file"),
-  tar_target(hr_outlets_file, "data/review/extend_hr_outlets_v3_4.csv", format = "file"),
+  tar_target(hr_outlets_file, c("data/review/extend_hr_outlets_v3_4.csv",
+                                "data/review/extend_hr_outlets_rule_v3_4.csv"), format = "file"),
   tar_target(mainstems, fill_nhd_outlets(extend_hr_heads(extend_hr_outlets(rbind(
     update_great_lakes(make_mainstems(raw_mainstems), ref_net_v1, hr_net,
                        great_lakes_members_file, great_lakes_members_v2_file,

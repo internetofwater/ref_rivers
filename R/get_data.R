@@ -139,15 +139,16 @@ join_enhd <- function(enhd_pqt, nhdp_geo) {
 get_ref_network_1 <- function() {
   # https://code.usgs.gov/wma/nhgf/reference-fabric/reference-network/-/packages
   
-  ref_net_gpkg <- "data/reference_network/reference_network_1.gpkg"
+  # reference network v1.1.1
+  ref_net_gpkg <- "data/reference_network/reference_network_1.1.1.gpkg"
 
   if(!file.exists(ref_net_gpkg)) {
     dir.create(dirname(ref_net_gpkg), recursive = TRUE, showWarnings = FALSE)
     
     ref_net_gpkg_zip <- paste0(ref_net_gpkg, ".zip")
     
-    url <- "https://code.usgs.gov/wma/nhgf/reference-fabric/reference-network/-/package_files/17267/download"
-    sha_256 <- "1747daee3ddd5b0392018f998766ebbf93dbce96270b616b8a9c640d1ab51ebc"
+    url <- "https://code.usgs.gov/wma/nhgf/reference-fabric/reference-network/-/package_files/20902/download"
+    sha_256 <- "b6326936abf9c02ebc10613b4a38760491b9157968c2af3c4b7359efbf430996"
     
     f <- httr::GET(url, httr::write_disk(ref_net_gpkg_zip))
     
@@ -187,6 +188,19 @@ get_ref_rivers <- function(version = "v2.1", sha256sum = "a9161151f3513206b6d534
   
   out_path
   
+}
+
+# reads the pinned reference network and sets lp_mainstem_v3 and
+# reference_mainstem on the flowlines in data/review/ref_net_lp_patch.csv
+# (see data/review/make_ref_net_lp_patch.R)
+read_ref_net <- function(ref_net_gpkg, patch = "data/review/ref_net_lp_patch.csv") {
+  net <- sf::read_sf(ref_net_gpkg)
+  p <- read.csv(patch, colClasses = "character")
+  i <- match(p$id, net$id)
+  stopifnot(!anyNA(i))
+  net$lp_mainstem_v3[i] <- p$lp_mainstem_v3
+  net$reference_mainstem[i] <- p$reference_mainstem
+  net
 }
 
 get_hr_lookup <- function() {

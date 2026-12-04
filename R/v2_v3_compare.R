@@ -16,7 +16,7 @@ reconcile_mainstems <- function(old_ms, new_ms, old_net, new_net, ref_net) {
   new_ms <- get_mainstem_summary_v3(new_ms)
   old_net <- arrow::read_parquet(old_net)
   new_net <- arrow::read_parquet(new_net)
-  ref_net <- sf::read_sf(ref_net)
+  ref_net <- read_ref_net(ref_net)
   
   both_ref_net <- select(st_drop_geometry(ref_net), lp_mainstem_v3, source) |>
     group_by(lp_mainstem_v3) |>
