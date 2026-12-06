@@ -139,16 +139,16 @@ join_enhd <- function(enhd_pqt, nhdp_geo) {
 get_ref_network_1 <- function() {
   # https://code.usgs.gov/wma/nhgf/reference-fabric/reference-network/-/packages
   
-  # reference network v1.1.1
-  ref_net_gpkg <- "data/reference_network/reference_network_1.1.1.gpkg"
+  # reference network v1.1.2
+  ref_net_gpkg <- "data/reference_network/reference_network_1.1.2.gpkg"
 
   if(!file.exists(ref_net_gpkg)) {
     dir.create(dirname(ref_net_gpkg), recursive = TRUE, showWarnings = FALSE)
     
     ref_net_gpkg_zip <- paste0(ref_net_gpkg, ".zip")
     
-    url <- "https://code.usgs.gov/wma/nhgf/reference-fabric/reference-network/-/package_files/20902/download"
-    sha_256 <- "b6326936abf9c02ebc10613b4a38760491b9157968c2af3c4b7359efbf430996"
+    url <- "https://code.usgs.gov/wma/nhgf/reference-fabric/reference-network/-/package_files/21452/download"
+    sha_256 <- "28e6e2abd34013907f9efa39d8faa43e91129820512480918d2693f7c1783dae"
     
     f <- httr::GET(url, httr::write_disk(ref_net_gpkg_zip))
     

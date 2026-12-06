@@ -14,6 +14,7 @@ These are the columns of `mainstems.gpkg` and the properties served by `referenc
 | `featuretype` | HY_Features types: `HY_FlowPath` and `HY_WaterBody` — see note below |
 | `superseded` | Logical. `TRUE` means the mainstem is retained but no longer maintained |
 | `new_mainstemid` | For superseded mainstems, the URI or URIs that replace it. Empty otherwise |
+| `headwater_type` | What the mainstem starts from: `headwater` (nothing flows to its head flowline), `divergence` (its head flowline is the minor path of a flow split), or `waterbody` (it leaves a large waterbody). Empty on superseded mainstems |
 
 `featuretype` is served as a literal list of type URIs:
 

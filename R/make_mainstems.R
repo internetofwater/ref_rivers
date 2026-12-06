@@ -496,10 +496,14 @@ validate_mainstems <- function(ms_out) {
     "head_nhd_permid", "outlet_nhd_permid", "head_nhdpv2HUC12",
     "outlet_nhdpv2HUC12", "head_rf1ID", "outlet_rf1ID",
     "head_nhdpv1_COMID", "outlet_nhdpv1_COMID", "head_2020HUC12",
-    "outlet_2020HUC12", "superseded", "new_mainstemid")
+    "outlet_2020HUC12", "superseded", "new_mainstemid", "headwater_type")
   missing_cols <- setdiff(required_cols, names(ms_out))
   check(length(missing_cols) == 0,
         paste0("Missing required columns: ", paste(missing_cols, collapse = ", ")))
+
+  check(all(ms_out$headwater_type %in% c("headwater", "divergence", "waterbody", "")) &&
+          all(ms_out$headwater_type[ms_out$superseded] == ""),
+        "headwater_type must be headwater, divergence, waterbody or blank, and blank on superseded rows")
 
   # ── Uniqueness ─────────────────────────────────────────────────────────────
 
@@ -661,8 +665,25 @@ validate_ms_inputs <- function(ref_rivers, new_net, hr_net, lookups, drop_ms, ad
 
   add_extra_lps <- data.frame(levelpath = add_extra_lps, lp_mainstem_v3 = format(seq(8e6, 8e6 + length(add_extra_lps) - 1), scientific = FALSE))
 
+  lp_before <- new_net$lp_mainstem_v3
+
   ## need to grab what is being replaced and discount it from lookups ##
   new_net <- dplyr::rows_update(as.data.frame(new_net), add_extra_lps, by = "levelpath") |> sf::st_sf()
+
+  # TODO remove in a later release (see data/review/make_hold_extra_flowlines_v3_4.R).
+  # The heads in this file keep the flowlines listed for them, not the ones on
+  # the network levelpath of the head, which moved in reference network 1.1.2.
+  # Where the levelpath already has the listed flowlines this changes nothing.
+  hold <- readr::read_csv("data/review/hold_extra_flowlines_v3_4.csv", col_types = "cc")
+  for(h in unique(hold$head_nhdplushr_id)) {
+    lp <- new_net$lp_mainstem_v3[new_net$id == paste0("nhdphr-", h)]
+    keep <- new_net$id %in% paste0("nhdphr-", hold$nhdplushr_id[hold$head_nhdplushr_id == h])
+    stopifnot(length(lp) == 1, as.numeric(lp) >= 8e6,
+              sum(keep) == sum(hold$head_nhdplushr_id == h))
+    off <- which(new_net$lp_mainstem_v3 == lp & !keep)
+    new_net$lp_mainstem_v3[off] <- lp_before[off]
+    new_net$lp_mainstem_v3[keep] <- lp
+  }
 
   topo_sort <- select(sf::st_drop_geometry(new_net), id, fromnode, tonode, divergence) |>
     hydroloom::add_toids(return_dendritic = FALSE) |>
@@ -918,7 +939,10 @@ clean_outlet <- function(ms_out, new_net) {
     mutate(outlet_check = any(id == outlet_nhdpv2_COMID))
   
   # want to make sure that outlet_check is TRUE or NA for all groups
-  stopifnot(sort(unique(check$lp_mainstem_v3[!(check$outlet_check | is.na(check$outlet_check))])) == c("131736", "148774")) 
+  # 2204387 (Rio Grande): reference network 1.1.2 removed its nhdpv2 outlet,
+  # nhdpv2-626220, which the nhdplushr flowlines of the mainstem cover.
+  stopifnot(identical(sort(unique(check$lp_mainstem_v3[!(check$outlet_check | is.na(check$outlet_check))])),
+                      c("131736", "148774", "2204387")))
   
   get_check <- function(ms_out) {
     sf::st_drop_geometry(ms_out) |>
@@ -1086,8 +1110,8 @@ add_hr_mainstems <- function(ms_out, new_net, nhdphr_source_extra, changes) {
                       select(st_drop_geometry(nhdphr_source), lp_mainstem_v3, uri_update = reference_mainstem),
                       by = "lp_mainstem_v3")
 
-  # verified 15 rows where changes are OK.
-  stopifnot(sum(!(is.na(check$uri) | check$uri == check$uri_update)) < 16)
+  # a limit to catch this getting out of hand; 19 rows on reference network 1.1.2.
+  stopifnot(sum(!(is.na(check$uri) | check$uri == check$uri_update)) < 20)
 
   # need to check that the tonode is the fromnode of the feature that toid indicates
   # some cross vpu connections have messed up from/tonode entries
@@ -1106,19 +1130,6 @@ add_hr_mainstems <- function(ms_out, new_net, nhdphr_source_extra, changes) {
   nhdphr_source <- nhdphr_source |>
     mutate(tonode = ifelse(!is.na(tonode_update) & tonode_update != tonode, tonode_update, tonode)) |>
     select(-tonode_update)
-
-  # the nhdplushr representation of the Yellowstone outlet is isolated in the
-  # reference network -- nothing points to it and its nodes match no other
-  # feature -- so add_topo_sort() puts it in a component of its own at the top of
-  # the sort. collapse_lines then starts the geometry at the outlet and jumps
-  # back to the head. Connect it below the nhdpv2 outlet of the same mainstem so
-  # it sorts last.
-  stopifnot(sum(nhdphr_source$id == "nhdphr-23000800031210") == 1,
-            sum(nhdphr_source$id == "nhdpv2-21873545") == 1,
-            !any(nhdphr_source$toid == "nhdphr-23000800031210"))
-
-  nhdphr_source$fromnode[nhdphr_source$id == "nhdphr-23000800031210"] <-
-    nhdphr_source$tonode[nhdphr_source$id == "nhdpv2-21873545"]
 
   update_topo_sort <- select(sf::st_drop_geometry(nhdphr_source), id, fromnode, tonode, divergence) |>
     hydroloom::add_toids(return_dendritic = FALSE) |>

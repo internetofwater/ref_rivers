@@ -15,7 +15,11 @@
 #   is extended; a mainstem is extended down to the first flowline it does
 #   not get, or the first NHDPlusV2 flowline;
 # - rows whose new outlet is not on the NHDPlusHR main downstream path from
-#   the old outlet are left out.
+#   the old outlet are left out;
+# - 2639852 and 8280 are left out. Their old outlet is on a branch off the
+#   NHDPlusHR main path, and the main path from head to new outlet crosses a
+#   flowline of a larger mainstem (1999555, 1897348), so the extension left
+#   their lookup rows in two pieces (validate_lookups, hr_not_one_path).
 #
 # Run once, from the repository root, against the build before the file
 # existed:  Rscript data/review/make_extend_hr_outlets_rule_v3_4.R
@@ -70,7 +74,7 @@ for (k in seq_len(max(out$n) + 5L)) {
   reached <- reached | (!is.na(at) & !is.na(to) & at == to)
 }
 cat(nrow(out), "extensions by rule;", sum(!reached), "left out, not on the NHDPlusHR main path\n")
-out <- out[reached]
+out <- out[reached & !sub(".*/", "", uri) %in% c("2639852", "8280")]
 stopifnot(!out$uri %in% fread("data/review/extend_hr_outlets_v3_4.csv")$uri)
 fwrite(out[, .(uri, was_outlet_nhdplushr_id, outlet_nhdplushr_id)],
        "data/review/extend_hr_outlets_rule_v3_4.csv")
