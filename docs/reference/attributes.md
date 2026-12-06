@@ -65,7 +65,7 @@ Each mainstem carries head and outlet identifiers in every identifier system it 
 
 Accumulating these rather than replacing them is what lets data referenced against an older hydrography keep resolving — the crosswalk to the current representation is carried on the mainstem itself.
 
-A head and outlet pair is consistent within its own system: the two are on one path of that network, and the crosswalk for that system (`nhdphr_lookup.csv`, `nhd_permid_lookup.csv`) holds the flowlines between them. Pairs in different systems are not required to name the same place. Each network draws headwaters and confluences differently, so on one mainstem the NHDPlusHR head can sit upstream of the NHD head, and the NHDPlusHR outlet can sit downstream of the NHDPlusV2 outlet. `lengthkm`, geometry and `downstream_mainstem_id` follow the representation the mainstem is registered on, not the crosswalked ones.
+A head and outlet pair is consistent within its own system: the two are on one path of that network, and the crosswalk for that system (`nhdphr_lookup.csv`, `nhd_permid_lookup.csv`) holds the flowlines between them. Pairs in different systems are not required to name the same place. Each network draws headwaters and confluences differently, so on one mainstem the NHDPlusHR head can sit upstream of the NHD head, and the NHDPlusHR outlet can sit downstream of the NHDPlusV2 outlet. `downstream_mainstem_id` and `encompassing_mainstem_basins` follow the reference network downstream from the NHDPlusHR outlet where the mainstem has one, and from the NHDPlusV2 outlet otherwise, to the first flowline on another mainstem.
 
 ## Validation guarantees
 
