@@ -29,7 +29,7 @@ list(
   )),
   tar_target(ref_net_v1, get_ref_network_1()),
   tar_target(hr_net, get_hr_lookup()),
-  tar_target(nhdp_gdb, nhdplusTools::download_nhdplusv2("data/nhdp")),
+  tar_target(nhdp_gdb, hydrogeofetch::download_nhdplusv2("data/nhdp")),
   tar_target(nhdp_geo, sf::read_sf(nhdp_gdb, "NHDFlowline_Network")),
   tar_target(reconciled_mainstems, reconcile_mainstems(mainstems_v2, 
     mainstems_v3,
