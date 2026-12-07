@@ -113,10 +113,14 @@ update_great_lakes <- function(ms, new_net, hr_net,
   base <- ifelse(is.na(i), dead[heir], i)
 
   # the same head flowline can carry another NHDPlusHR id where HU4s overlap;
-  # an unchanged head keeps the id already published
+  # an unchanged head keeps the id already published. The published NHDPlusHR
+  # id is kept only where it is the membership head flowline (same permid),
+  # not merely where the NHD heads agree.
   b <- which(!is.na(base))
   same_head <- norm_pid(ms$head_nhd_permid[base[b]]) == norm_pid(new$head_nhd_permid[b])
-  new$head_nhdplushr_id[b][same_head] <- ms$head_nhdplushr_id[base[b]][same_head]
+  pub_hr_pid <- norm_pid(hr_ids$permid[match(ms$head_nhdplushr_id[base[b]], hr_ids$id)])
+  same_hr <- !is.na(pub_hr_pid) & pub_hr_pid == norm_pid(new$head_nhd_permid[b])
+  new$head_nhdplushr_id[b][same_hr] <- ms$head_nhdplushr_id[base[b]][same_hr]
   new$head_nhd_permid[b][same_head] <- ms$head_nhd_permid[base[b]][same_head]
   cols <- setdiff(names(new), c("uri", "geom"))
 
