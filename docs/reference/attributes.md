@@ -14,6 +14,7 @@ These are the columns of `mainstems.gpkg` and the properties served by `referenc
 | `featuretype` | HY_Features types: `HY_FlowPath` and `HY_WaterBody` — see note below |
 | `superseded` | Logical. `TRUE` means the mainstem is retained but no longer maintained |
 | `new_mainstemid` | For superseded mainstems, the URI or URIs that replace it. Empty otherwise |
+| `headwater_type` | What the mainstem starts from: `headwater` (nothing flows to its head flowline), `divergence` (its head flowline is the minor path of a flow split), or `waterbody` (it leaves a large waterbody). Empty on superseded mainstems |
 
 `featuretype` is served as a literal list of type URIs:
 
@@ -64,6 +65,8 @@ Each mainstem carries head and outlet identifiers in every identifier system it 
 
 Accumulating these rather than replacing them is what lets data referenced against an older hydrography keep resolving — the crosswalk to the current representation is carried on the mainstem itself.
 
+A head and outlet pair is consistent within its own system: the two are on one path of that network, and the crosswalk for that system (`nhdphr_lookup.csv`, `nhd_permid_lookup.csv`) holds the flowlines between them. Pairs in different systems are not required to name the same place. Each network draws headwaters and confluences differently, so on one mainstem the NHDPlusHR head can sit upstream of the NHD head, and the NHDPlusHR outlet can sit downstream of the NHDPlusV2 outlet. `downstream_mainstem_id` and `encompassing_mainstem_basins` follow the reference network downstream from the NHDPlusHR outlet where the mainstem has one, and from the NHDPlusV2 outlet otherwise, to the first flowline on another mainstem.
+
 ## Validation guarantees
 
 The build enforces these invariants before writing output, so consumers can rely on them:
@@ -76,3 +79,4 @@ The build enforces these invariants before writing output, so consumers can rely
 - `lengthkm` is greater than 0 and less than 5,000; `outlet_drainagearea_sqkm` is null or within [0, 3,000,000).
 - Geometry is a single LINESTRING per mainstem.
 - In the crosswalks, each source identifier maps to exactly one mainstem.
+- In `nhdphr_lookup.csv` and `nhd_permid_lookup.csv`, each mainstem's head and outlet are its own flowlines, its flowlines form one path, and the head and outlet are the top and bottom of it. Mainstems that failed one of these checks when it was introduced in v3.4 are listed in `data/review/lookup_exceptions_v3_4.csv` (1,568 mainstem and check pairs); a failure not in that file stops the build. The NHD check covers mainstems whose flowlines are all in the 3DHP conterminous flow network.

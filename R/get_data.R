@@ -139,15 +139,16 @@ join_enhd <- function(enhd_pqt, nhdp_geo) {
 get_ref_network_1 <- function() {
   # https://code.usgs.gov/wma/nhgf/reference-fabric/reference-network/-/packages
   
-  ref_net_gpkg <- "data/reference_network/reference_network_1.gpkg"
+  # reference network v1.1.2
+  ref_net_gpkg <- "data/reference_network/reference_network_1.1.2.gpkg"
 
   if(!file.exists(ref_net_gpkg)) {
     dir.create(dirname(ref_net_gpkg), recursive = TRUE, showWarnings = FALSE)
     
     ref_net_gpkg_zip <- paste0(ref_net_gpkg, ".zip")
     
-    url <- "https://code.usgs.gov/wma/nhgf/reference-fabric/reference-network/-/package_files/17267/download"
-    sha_256 <- "1747daee3ddd5b0392018f998766ebbf93dbce96270b616b8a9c640d1ab51ebc"
+    url <- "https://code.usgs.gov/wma/nhgf/reference-fabric/reference-network/-/package_files/21452/download"
+    sha_256 <- "28e6e2abd34013907f9efa39d8faa43e91129820512480918d2693f7c1783dae"
     
     f <- httr::GET(url, httr::write_disk(ref_net_gpkg_zip))
     
@@ -189,6 +190,19 @@ get_ref_rivers <- function(version = "v2.1", sha256sum = "a9161151f3513206b6d534
   
 }
 
+# reads the pinned reference network and sets lp_mainstem_v3 and
+# reference_mainstem on the flowlines in data/review/ref_net_lp_patch.csv
+# (see data/review/make_ref_net_lp_patch.R)
+read_ref_net <- function(ref_net_gpkg, patch = "data/review/ref_net_lp_patch.csv") {
+  net <- sf::read_sf(ref_net_gpkg)
+  p <- read.csv(patch, colClasses = "character")
+  i <- match(p$id, net$id)
+  stopifnot(!anyNA(i))
+  net$lp_mainstem_v3[i] <- p$lp_mainstem_v3
+  net$reference_mainstem[i] <- p$reference_mainstem
+  net
+}
+
 get_hr_lookup <- function() {
   url <- "https://code.usgs.gov/wma/nhgf/reference-fabric/reference-network/-/package_files/18469/download"
   sha256sum <- "b2a5bde0a80d2dc7de72b371341e07862e706b8e343cc53886b2daef591fb357"
@@ -228,6 +242,7 @@ get_nhd_3dhp_release <- function(name) {
   sha256sums <- c(
     nhd_3dhp_oconus_mainstems = "9e9ec311d643e5056748e2baf54a9ad6c9d22dd95e42efa31792054300517fcf",
     nhd_3dhp_oconus_flownetwork = "1b01d980cadce7a3aa64ea250f419e50ed4fe4d04ea84f1430ea0582d23dad6c",
+    nhd_3dhp_conus_flownetwork = "d3ad471f6e0de135eb57753001729878e4cee2cee46548cbd791dc74963988bc",
     nhd_3dhp_nonnetwork_mainstems = "4c92f244a43f7b5b9b5bc985f49a9df56ebdb7b3f9de820e700b227f2a46e183",
     nhd_final_registry = "88dafb4871e6986e106d3187c98376dd970a03257a7cc5eab949198d8405a02b")
 

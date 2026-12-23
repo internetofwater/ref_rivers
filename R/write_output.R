@@ -441,3 +441,117 @@ assign_hr_mainstems <- function(ms_with_hr, net) {
     stringsAsFactors = FALSE
   )
 }
+
+#' Move Listed NHDPlusHR Outlets Down to the Confluence
+#'
+#' Sets `outlet_nhdplushr_id` for the mainstems in a review file, so the
+#' head-to-outlet trace takes the flowlines between the published outlet and
+#' the next mainstem. Stops if a listed mainstem's outlet is not the one the
+#' file was written against.
+#'
+#' @param ms published-schema mainstems.
+#' @param file csv with `uri`, `was_outlet_nhdplushr_id`, `outlet_nhdplushr_id`.
+#' @return `ms` with `outlet_nhdplushr_id` replaced on the listed rows.
+extend_hr_outlets <- function(ms, file) {
+  x <- readr::read_csv(file, col_types = "ccc")
+  i <- match(x$uri, ms$uri)
+  stopifnot(!is.na(i), !ms$superseded[i],
+            ms$outlet_nhdplushr_id[i] == x$was_outlet_nhdplushr_id)
+  ms$outlet_nhdplushr_id[i] <- x$outlet_nhdplushr_id
+  ms
+}
+
+#' Move NHDPlusHR Heads Up an Unassigned Main Path
+#'
+#' Where the NHDPlusHR main path (upmain) continues above a mainstem's
+#' `head_nhdplushr_id` and the flowlines above are on no mainstem's
+#' head-to-outlet trace, the head moves up to the highest of them. The walk
+#' stops at an HR headwater or below a flowline another trace holds, so no
+#' flowline changes mainstem. Rows registered on their NHDPlusHR head (no
+#' NHDPlusV2 head) and the Great Lakes mainstems keep their head.
+#'
+#' @param ms published-schema mainstems.
+#' @param hr_net path to the NHDPlusHR network CSV.
+#' @param gl_ids path to the Great Lakes id table (see [update_great_lakes()]).
+#' @return `ms` with `head_nhdplushr_id` moved where the HR main path continues.
+extend_hr_heads <- function(ms, hr_net, gl_ids) {
+  gl <- paste0("https://geoconnex.us/ref/mainstems/",
+               readr::read_csv(gl_ids, col_types = "ici")$mainstem)
+  net <- build_hr_network(hr_net)
+  has <- function(x) !is.na(x) & x != ""
+  act <- !ms$superseded & has(ms$head_nhdplushr_id) & has(ms$outlet_nhdplushr_id)
+
+  # the set of flowlines some trace holds does not depend on precedence
+  tr <- sf::st_drop_geometry(ms)[act, c("uri", "head_nhdplushr_id", "outlet_nhdplushr_id")]
+  tr$level <- 1L
+  tr$lp_mainstem_v3 <- 0
+  held <- logical(length(net$id))
+  held[match(assign_hr_mainstems(tr, net)$nhdplushr_id, net$id)] <- TRUE
+
+  mv <- which(act & has(ms$head_nhdpv2_COMID) & !ms$uri %in% gl)
+  start <- match(ms$head_nhdplushr_id[mv], net$id)
+
+  # only heads traced to their outlet along a spine: a moved head then keeps
+  # the old path. A full-network trace from a higher head can take another
+  # route through a braid.
+  out_i <- match(ms$outlet_nhdplushr_id[mv], net$id)
+  k <- seq_along(mv)
+  spine <- lockstep_reach(start, out_i, net$succ, k) |
+    lockstep_reach(out_i, start, net$upsucc, k)
+  message("extend_hr_heads: ", sum(!spine), " mainstems traced off the spines keep their head")
+  mv <- mv[spine]
+  start <- start[spine]
+  cur <- start
+  claimed <- vector("list", 0L)
+  a <- seq_along(mv)
+  repeat {
+    nx <- net$upsucc[cur[a]]
+    # at a divergence the run above belongs to the branch it flows down main to
+    ok <- !is.na(nx)
+    down <- net$succ[nx[ok]]
+    ok[ok] <- !held[nx[ok]] & !is.na(down) & down == cur[a][ok]
+    a <- a[ok]
+    if (!length(a)) break
+    cur[a] <- nx[ok]
+    claimed[[length(claimed) + 1L]] <- cur[a]
+  }
+  claimed <- unlist(claimed, use.names = FALSE)
+  stopifnot(!any(duplicated(claimed)))   # no two mainstems climb into one run
+
+  moved <- cur != start
+  ms$head_nhdplushr_id[mv[moved]] <- net$id[cur[moved]]
+  message("extend_hr_heads: moved ", sum(moved), " NHDPlusHR heads up ",
+          length(claimed), " flowlines")
+  ms
+}
+
+#' Fill Blank NHD Outlets From the 3DHP Network
+#'
+#' A mainstem with a `head_nhd_permid` and a blank `outlet_nhd_permid` gets
+#' the flowline among its CONUS NHD permid lookup rows that flows to none of
+#' its own rows on the 3DHP CONUS flow network. Mainstems whose rows have more
+#' than one such flowline stay blank.
+#'
+#' @param ms published-schema mainstems.
+#' @param conus_lookup path to `nhd_3dhp_mainstem_lookup.csv` (see
+#'   [write_lookups()]).
+#' @param conus_network path to `nhd_3dhp_conus_flownetwork.csv`.
+#' @return `ms` with blank `outlet_nhd_permid` filled.
+fill_nhd_outlets <- function(ms, conus_lookup, conus_network) {
+  has <- function(x) !is.na(x) & x != ""
+  fill <- which(!ms$superseded & has(ms$head_nhd_permid) & !has(ms$outlet_nhd_permid))
+  lk <- data.table::fread(conus_lookup, colClasses = "character", na.strings = "")
+  lk <- lk[lk$ref_mainstem_uri %in% ms$uri[fill], ]
+  p <- norm_pid(lk$nhd_permid)
+  fn <- data.table::fread(conus_network, colClasses = "character",
+                          select = c("from_permanent_identifier", "to_permanent_identifier"))
+  f <- norm_pid(fn$from_permanent_identifier)
+  t <- norm_pid(fn$to_permanent_identifier)
+  own <- !is.na(match(f, p)) & lk$ref_mainstem_uri[match(f, p)] == lk$ref_mainstem_uri[match(t, p)]
+  sink <- !p %in% f[own %in% TRUE]
+  one <- names(which(table(lk$ref_mainstem_uri[sink]) == 1L))
+  i <- fill[ms$uri[fill] %in% one]
+  ms$outlet_nhd_permid[i] <- lk$nhd_permid[sink][match(ms$uri[i], lk$ref_mainstem_uri[sink])]
+  message("fill_nhd_outlets: filled ", length(i), " of ", length(fill), " blank outlet_nhd_permid")
+  ms
+}

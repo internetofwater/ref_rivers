@@ -128,6 +128,13 @@ the manual under `docs/concepts/` and `docs/reference/ecosystem.md`.
 
 - Use nhdplusTools and hydroloom functions for network navigation and
   attributes before writing your own.
+- `levelpath` and `topo_sort` in the reference network are not persistent
+  identifiers. Each reference network release recomputes them. Never store
+  their values in a review file, the registry or an output, and never use
+  them to carry a mainstem from one build to the next. Use them only inside
+  one build, on the network they were read from. A mainstem's identity is its
+  head and outlet flowline ids. (`lp_mainstem_v3` is an eNHD v3 release
+  identifier, not a reference network levelpath.)
 - Minimum change. Touch only what the task needs. Mention unrelated dead code
   rather than removing it.
 - Diagnostics written during a task should state what question they answer at
